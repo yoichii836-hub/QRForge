@@ -1,0 +1,306 @@
+// QRForge Prisma Schema
+// Configured for SQLite for zero-config local development.
+// To migrate to PostgreSQL: change provider to "postgresql" and set DATABASE_URL
+// to a Postgres connection string. Field types used here (String, Int, DateTime,
+// Boolean, Float) are all compatible with PostgreSQL without further changes.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// USERS / AUTH / WORKSPACES
+// ============================================================
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  passwordHash      String
+  name              String
+  company           String?
+  website           String?
+  industry          String?
+  userType          String? // business, marketing, restaurant, event, developer, education, ecommerce, personal, agency
+  logoUrl           String?
+  emailVerified     Boolean   @default(false)
+  onboardingComplete Boolean  @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  workspaceMembers  WorkspaceMember[]
+  qrCodes           QrCode[]
+  templates         QrTemplate[]
+  folders           QrFolder[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+  brandKits         BrandKit[]
+  refreshTokens     RefreshToken[]
+
+  @@index([email])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Workspace {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  plan      String   @default("FREE") // FREE, PRO, BUSINESS
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members      WorkspaceMember[]
+  qrCodes      QrCode[]
+  campaigns    QrCampaign[]
+  brandKits    BrandKit[]
+  auditLogs    AuditLog[]
+  subscription Subscription?
+
+  @@index([slug])
+}
+
+model WorkspaceMember {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        String    @default("VIEWER") // OWNER, ADMIN, EDITOR, VIEWER
+  invitedAt   DateTime  @default(now())
+  joinedAt    DateTime?
+
+  @@unique([workspaceId, userId])
+  @@index([workspaceId])
+  @@index([userId])
+}
+
+model Subscription {
+  id                 String   @id @default(cuid())
+  workspaceId        String   @unique
+  workspace          Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  plan               String   @default("FREE") // FREE, PRO, BUSINESS
+  status             String   @default("ACTIVE") // ACTIVE, PAST_DUE, CANCELED, TRIALING
+  stripeCustomerId   String?
+  stripeSubscriptionId String?
+  currentPeriodEnd   DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+// ============================================================
+// QR CODES
+// ============================================================
+
+model QrFolder {
+  id          String   @id @default(cuid())
+  name        String
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  qrCodes     QrCode[]
+
+  @@index([userId])
+}
+
+model QrCampaign {
+  id           String    @id @default(cuid())
+  name         String
+  description  String?
+  workspaceId  String?
+  workspace    Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  ownerUserId  String
+  startDate    DateTime?
+  endDate      DateTime?
+  targetAudience String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  qrCodes      QrCode[]
+
+  @@index([workspaceId])
+}
+
+model QrTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  category    String // restaurant, business, event, product, marketing, social, wifi, contact
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  qrType      String
+  config      String // JSON blob: style config + default field values
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model BrandKit {
+  id              String   @id @default(cuid())
+  name            String
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaceId     String?
+  workspace       Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  logoUrl         String?
+  primaryColor    String   @default("#4F46E5")
+  secondaryColor  String   @default("#7C3AED")
+  defaultStyle    String? // JSON blob of default QR style
+  defaultCta      String?
+  defaultFrame    String?
+  isDefault       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model QrCode {
+  id            String   @id @default(cuid())
+  name          String
+  type          String // URL, TEXT, EMAIL, PHONE, SMS, WIFI, VCARD, MECARD, EVENT, SOCIAL, MAPS, PDF, IMAGE, VIDEO, LANDING, MENU, PAYMENT, PRODUCT, BUSINESS
+  mode          String   @default("STATIC") // STATIC, DYNAMIC
+  status         String   @default("ACTIVE") // ACTIVE, PAUSED
+  content       String // JSON blob of encoded content fields (for static) or original config
+  style         String // JSON blob: fgColor, bgColor, dotStyle, cornerStyle, eyeStyle, gradient, logo, frame, label, size, errorCorrection
+
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaceId   String?
+  workspace     Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  folderId      String?
+  folder        QrFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  campaignId    String?
+  campaign      QrCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  destinations  QrDestination[]
+  versions      QrVersion[]
+  scans         QrScan[]
+  historyEvents QrHistoryEvent[]
+
+  @@index([userId])
+  @@index([workspaceId])
+  @@index([folderId])
+  @@index([campaignId])
+  @@index([type])
+  @@index([mode])
+  @@index([status])
+}
+
+// Only used for DYNAMIC qr codes — the current live destination.
+model QrDestination {
+  id        String   @id @default(cuid())
+  qrCodeId  String
+  qrCode    QrCode   @relation(fields: [qrCodeId], references: [id], onDelete: Cascade)
+  url       String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([qrCodeId])
+}
+
+// Full version history of destination changes for dynamic QR codes.
+model QrVersion {
+  id        String   @id @default(cuid())
+  qrCodeId  String
+  qrCode    QrCode   @relation(fields: [qrCodeId], references: [id], onDelete: Cascade)
+  versionNo Int
+  url       String
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([qrCodeId])
+}
+
+model QrScan {
+  id         String   @id @default(cuid())
+  qrCodeId   String
+  qrCode     QrCode   @relation(fields: [qrCodeId], references: [id], onDelete: Cascade)
+  scannedAt  DateTime @default(now())
+  deviceType String? // mobile, desktop, tablet
+  browser    String?
+  os         String?
+  country    String?
+  region     String?
+  city       String?
+  referrer   String?
+  ipHash     String? // hashed, never store raw IP
+
+  @@index([qrCodeId])
+  @@index([scannedAt])
+}
+
+model QrHistoryEvent {
+  id        String   @id @default(cuid())
+  qrCodeId  String
+  qrCode    QrCode   @relation(fields: [qrCodeId], references: [id], onDelete: Cascade)
+  action    String // CREATED, EDITED, DOWNLOADED, SHARED, DESTINATION_CHANGED, PAUSED, ACTIVATED, DELETED
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([qrCodeId])
+}
+
+// ============================================================
+// BULK JOBS / EXPORTS / NOTIFICATIONS / AUDIT
+// ============================================================
+
+model BulkJob {
+  id            String   @id @default(cuid())
+  userId        String
+  totalCount    Int
+  processedCount Int     @default(0)
+  status        String   @default("PENDING") // PENDING, PROCESSING, COMPLETED, FAILED
+  resultZipPath String?
+  errorLog      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaceId String?
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  action      String
+  detail      String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([workspaceId])
+}

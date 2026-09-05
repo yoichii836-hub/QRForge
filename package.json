@@ -1,0 +1,16 @@
+{
+  "name": "qrforge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "QRForge — premium QR code generation and management SaaS platform",
+  "scripts": {
+    "dev": "concurrently -n backend,frontend -c blue,magenta \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "setup:db": "npm run prisma:generate --prefix backend && npm run prisma:migrate --prefix backend && npm run seed --prefix backend",
+    "build": "npm run build --prefix backend && npm run build --prefix frontend",
+    "lint": "npm run lint --prefix backend && npm run lint --prefix frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

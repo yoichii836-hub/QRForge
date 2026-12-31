@@ -1,4 +1,4 @@
-import { api } from "@/lib/apiClient";
+import { api, API_BASE } from "@/lib/apiClient";
 import { BrandKit, BulkJob, Campaign, Folder, Notification, Template, Workspace } from "@/types";
 
 export const folderApi = {
@@ -49,11 +49,11 @@ export const bulkApi = {
   generate: (rows: { name: string; url: string }[], style: any, folderId?: string | null) =>
     api.post<{ job: BulkJob }>("/bulk/generate", { rows, style, folderId }),
   getJob: (id: string) => api.get<{ job: BulkJob }>(`/bulk/${id}`),
-  downloadUrl: (id: string) => `/api/bulk/${id}/download`,
+  downloadUrl: (id: string) => `${API_BASE}/bulk/${id}/download`,
 };
 
 export const exportApi = {
-  exportSelectedUrl: () => `/api/export/selected`,
+  exportSelectedUrl: () => `${API_BASE}/export/selected`,
 };
 
 export const workspaceApi = {

@@ -17,6 +17,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { qrApi } from "@/services/qrApi";
 import { folderApi } from "@/services/api";
+import { API_BASE } from "@/lib/apiClient";
 import { QrCode, Folder } from "@/types";
 import { debounce, formatNumber, relativeTime } from "@/lib/utils";
 import { useToast } from "@/components/ui/use-toast";
@@ -151,7 +152,7 @@ export default function QrCodesPage() {
 
   async function handleBulkExport() {
     if (selected.size === 0) return;
-    const res = await fetch("/api/export/selected", {
+    const res = await fetch(`${API_BASE}/export/selected`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionStorage.getItem("qrforge_at")}` },
       body: JSON.stringify({ qrIds: Array.from(selected), format: "png" }),

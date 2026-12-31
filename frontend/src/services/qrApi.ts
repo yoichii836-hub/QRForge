@@ -1,4 +1,4 @@
-import { api } from "@/lib/apiClient";
+import { api, API_BASE } from "@/lib/apiClient";
 import { QrCode, QrStyleConfig, ReadabilityReport } from "@/types";
 
 export interface QrListParams {
@@ -45,7 +45,8 @@ export const qrApi = {
 
   getSvg: (id: string) => api.get<{ svg: string; readability: ReadabilityReport }>(`/qr/${id}/svg`),
 
-  exportUrl: (id: string, format: string, size = 1024) => `/api/qr/${id}/export/${format}?size=${size}`,
+  exportUrl: (id: string, format: string, size = 1024) =>
+    `${API_BASE}/qr/${id}/export/${format}?size=${size}`,
 
   updateDestination: (id: string, url: string, note?: string) =>
     api.post<{ qr: QrCode }>(`/qr/${id}/destination`, { url, note }),

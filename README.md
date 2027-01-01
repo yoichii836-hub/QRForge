@@ -543,25 +543,6 @@ These features are documented honestly and are not presented as fully integrated
 - A visual no-code page builder UI was not built in this session.
 
 ---
-
-## 16. Running Backend and Frontend Separately
-
-### Backend
-
-```powershell
-cd C:\Users\samir\Downloads\QRForge\QRForge\backend
-npm run dev
-```
-
-### Frontend
-
-Open another terminal:
-
-```powershell
-cd C:\Users\samir\Downloads\QRForge\QRForge\frontend
-npm run dev
-```
-
 ---
 
 **QRForge — Create. Customize. Track. Connect.**
